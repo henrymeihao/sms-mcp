@@ -3,6 +3,25 @@
   "version": "0.1.0",
   "description": "Self-hosted read-only personal SMS MCP server on Cloudflare Workers + D1 with OAuth 2.1 + PKCE and iPhone/Mac sync",
   "license": "LicenseRef-MITNC-1.0",
+  "cloudflare": {
+    "bindings": {
+      "PUBLIC_ORIGIN": {
+        "description": "Your Worker HTTPS origin without trailing slash or /mcp (e.g. https://sms-mcp.<subdomain>.workers.dev)."
+      },
+      "OWNER_LOGIN_SECRET": {
+        "description": "High-entropy random secret (>=32 chars, e.g. `openssl rand -hex 32`) used only on your Worker's OAuth consent page."
+      },
+      "INGEST_SECRET": {
+        "description": "Independent high-entropy random secret (>=32 chars, e.g. `openssl rand -hex 32`) used as Bearer token for /ingest and local sync scripts."
+      },
+      "FILTER_OTP": {
+        "description": "Set to 'true' (default) to automatically skip one-time verification code SMS on ingest, or 'false' to store all SMS."
+      },
+      "DEFAULT_TZ_OFFSET_MINUTES": {
+        "description": "Default timezone offset in minutes for YYYY-MM-DD date queries and local Shortcut timestamps (e.g. '480' for UTC+8, '0' for UTC)."
+      }
+    }
+  },
   "type": "module",
   "private": true,
   "scripts": {

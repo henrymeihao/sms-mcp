@@ -1,10 +1,13 @@
 # sms-mcp
 
-[English Documentation (README.md)](README.md)
+[English](./README.md) | 简体中文
 
 基于 **Cloudflare Workers + D1** 的自托管、严格**只读**个人短信 MCP 服务，使用 **OAuth 2.1 + PKCE + 动态客户端注册（DCR）** 接入 ChatGPT 及其他支持 OAuth 的 MCP 客户端。
 
-本仓库为个人自用开源项目（按现状提供 / as-is），目标是让你**不买自定义域名、不开 Cloudflare Zero Trust、不维护 24 小时开机的 Mac mini**，也能把自己的历史与新增手机短信安全接给 ChatGPT 随时检索。
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henrymeihao/sms-mcp)
+[![henrymeihao/sms-mcp MCP server](https://glama.ai/mcp/servers/henrymeihao/sms-mcp/badges/score.svg)](https://glama.ai/mcp/servers/henrymeihao/sms-mcp)
+
+> 个人开源项目（[MITNC-1.0](./LICENSE)，按现状提供 / as-is），目标是让你**不买自定义域名、不开 Cloudflare Zero Trust、不维护 24 小时开机的 Mac mini**，也能把自己的历史与新增手机短信安全接给 ChatGPT 随时检索。
 
 ---
 
@@ -49,7 +52,21 @@ npm run verify
 
 `npm run verify` 会依次执行单元测试、`wrangler deploy --dry-run`，以及基于 Miniflare (`workerd`) 的真实 D1 + KV + OAuth 2.1/PKCE + 5 工具 + IP 限流端到端测试。
 
-### 2. 创建 Cloudflare 隔离资源并部署
+### 2. 部署到你自己的 Cloudflare（一键部署或 CLI）
+
+#### 方式 1：一键部署（Deploy to Cloudflare）
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henrymeihao/sms-mcp)
+
+1. 点击上方 **Deploy to Cloudflare** 按钮，Cloudflare 会自动克隆仓库并创建好 `OAUTH_KV` 与 `SMS_DB` D1 数据库。
+2. 部署完成后打开 **Cloudflare 控制台 → Workers & Pages → `sms-mcp` → Settings → Variables and Secrets** 配置：
+   - `PUBLIC_ORIGIN`（纯文本变量）：你的 Worker HTTPS 地址，不带结尾斜杠或 `/mcp`（如 `https://sms-mcp.<你的子域>.workers.dev`）
+   - `DEFAULT_TZ_OFFSET_MINUTES`（纯文本变量，可选）：中国/香港时区填 `480`
+   - `OWNER_LOGIN_SECRET`（Secret）：≥32 位随机密钥（仅给 ChatGPT OAuth 授权页用）
+   - `INGEST_SECRET`（Secret）：另一个独立的 ≥32 位随机密钥（仅给 `/ingest` 写入和导入脚本用）
+3. 确认已对 D1 数据库 `sms-mcp-db` 执行建表迁移 `migrations/0001_init.sql`（可在 D1 Console 直接执行或运行 `npx wrangler d1 migrations apply sms-mcp-db --remote`）。
+
+#### 方式 2：使用 Wrangler CLI 部署（推荐，方便后续本机导入）
 
 个人配置通过 `.gitignore` 忽略的 `wrangler.local.jsonc` 隔离，避免敏感 ID 进入 Git：
 
@@ -140,6 +157,10 @@ npm run sync:iphone
 - **防提示词注入**：所有包含短信内容的返回均显式携带 `untrusted_content: true` 与安全提示，防止恶意短信操纵模型行为。
 
 ---
+
+## Glama MCP 目录
+
+项目页面：[Glama MCP Servers (`henrymeihao/sms-mcp`)](https://glama.ai/mcp/servers/henrymeihao/sms-mcp)，可通过 [Glama MCP Inspector](https://glama.ai/mcp/inspector) 在线查看工具定义与评分。
 
 ## 开源协议
 

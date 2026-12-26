@@ -1,10 +1,15 @@
 # sms-mcp
 
-[中文说明 (README.zh-CN.md)](README.zh-CN.md)
+English | [简体中文](./README.zh-CN.md)
 
 Self-hosted, strictly **read-only** personal SMS MCP server on **Cloudflare Workers + D1**, secured with **OAuth 2.1 + PKCE + Dynamic Client Registration** for ChatGPT and other OAuth-capable MCP clients.
 
-Built as a personal open-source project (provided as-is) for connecting your own iPhone / Mac SMS archive to ChatGPT without buying a custom domain, setting up Cloudflare Zero Trust, or keeping a Mac mini powered on 24/7.
+> 独立、单账户、严格只读的自建个人短信 MCP（Cloudflare Workers + D1 + OAuth 2.1 + PKCE），无需自定义域名、无需常驻 Mac mini，支持 Mac / iPhone 历史导入 + iPhone 快捷指令实时同步。完整中文文档请查看 [README.zh-CN.md](./README.zh-CN.md)。
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henrymeihao/sms-mcp)
+[![henrymeihao/sms-mcp MCP server](https://glama.ai/mcp/servers/henrymeihao/sms-mcp/badges/score.svg)](https://glama.ai/mcp/servers/henrymeihao/sms-mcp)
+
+> Personal open-source project ([MITNC-1.0](./LICENSE), provided as-is) for connecting your own iPhone / Mac SMS archive to ChatGPT without buying a custom domain, setting up Cloudflare Zero Trust, or keeping a Mac mini powered on 24/7.
 
 ---
 
@@ -49,7 +54,21 @@ npm run verify
 
 `npm run verify` runs unit tests (`node --test`), `wrangler deploy --dry-run`, and a full Miniflare (`workerd`) integration suite exercising D1 migrations, `/ingest`, `/ingest/batch`, OTP filtering, cross-source deduplication, OAuth 2.1 + PKCE + DCR, all 5 MCP tools, and IP rate limits.
 
-### 2. Provision Cloudflare KV + D1 & Deploy
+### 2. Deploy to Cloudflare (1-Click or CLI)
+
+#### Option A: 1-Click Deploy to Cloudflare
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henrymeihao/sms-mcp)
+
+1. Click **Deploy to Cloudflare** above to clone and deploy this Worker with its `OAUTH_KV` namespace and `SMS_DB` D1 database provisioned automatically.
+2. Open **Cloudflare Dashboard → Workers & Pages → `sms-mcp` → Settings → Variables and Secrets** and configure:
+   - `PUBLIC_ORIGIN` (Text Variable): your exact Worker origin without trailing slash or `/mcp` (e.g. `https://sms-mcp.<your-subdomain>.workers.dev`)
+   - `DEFAULT_TZ_OFFSET_MINUTES` (Text Variable, optional): e.g. `480` for UTC+8
+   - `OWNER_LOGIN_SECRET` (Secret): ≥32-char random secret for the OAuth approval page (`openssl rand -hex 32`)
+   - `INGEST_SECRET` (Secret): independent ≥32-char random secret for `/ingest` and sync scripts
+3. Ensure `migrations/0001_init.sql` has been applied to your D1 database (`sms-mcp-db`) via **D1 → Console** or `npx wrangler d1 migrations apply sms-mcp-db --remote`.
+
+#### Option B: Deploy via Wrangler CLI (Recommended for Local Backfill)
 
 Keep your personal IDs out of Git by copying `wrangler.jsonc` to `wrangler.local.jsonc` (already in `.gitignore`):
 
@@ -140,6 +159,10 @@ To avoid duplicating URL/header config across triggers, create **1 reusable Shor
 - **Prompt-injection hygiene**: every tool response containing SMS text carries `untrusted_content: true` and explicit model instructions to treat SMS text strictly as data.
 
 ---
+
+## Glama MCP Directory
+
+Listed on [Glama MCP Servers](https://glama.ai/mcp/servers/henrymeihao/sms-mcp), where you can browse the server's tool definitions, check its quality score, or inspect MCP servers online with [Glama MCP Inspector](https://glama.ai/mcp/inspector).
 
 ## License
 
