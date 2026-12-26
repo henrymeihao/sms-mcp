@@ -1,0 +1,4 @@
+# Local dev only (wrangler dev). Never commit real secrets.
+# Generate each with: openssl rand -hex 32
+OWNER_LOGIN_SECRET=replace-with-64-hex-chars-owner-login-secret
+INGEST_SECRET=replace-with-64-hex-chars-ingest-secret
