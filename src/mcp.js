@@ -10,10 +10,50 @@ import {
   getMessageContext,
 } from './store.js';
 
-const dateParam = z.string().trim().min(10).max(40).optional();
-const shortText = z.string().trim().min(1).max(120).optional();
-const cursorParam = z.string().regex(/^\d{10,16}:\d{1,12}$/).optional();
-const directionParam = z.enum(['inbound', 'outbound']).optional();
+const NO_STORE = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
+
+const dateSinceParam = z
+  .string()
+  .trim()
+  .min(10)
+  .max(40)
+  .optional()
+  .describe('Inclusive start date filter in YYYY-MM-DD (using archive timezone) or ISO-8601 with timezone.');
+const dateBeforeParam = z
+  .string()
+  .trim()
+  .min(10)
+  .max(40)
+  .optional()
+  .describe('Inclusive end date filter in YYYY-MM-DD (using archive timezone) or ISO-8601 with timezone.');
+const senderParam = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .optional()
+  .describe('Case-insensitive substring filter matching raw sender phone/handle or contact sender_name.');
+const signatureParam = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .optional()
+  .describe('Case-insensitive substring filter matching extracted Chinese SMS brand 【signature】.');
+const cursorParam = z
+  .string()
+  .regex(/^\d{10,16}:\d{1,12}$/)
+  .optional()
+  .describe('Opaque pagination cursor from a previous response next_cursor field to fetch older messages.');
+const directionParam = z
+  .enum(['inbound', 'outbound'])
+  .optional()
+  .describe('Filter by message direction: inbound (received) or outbound (sent by owner).');
+
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const meta = { securitySchemes: [{ type: 'oauth2', scopes: ['sms:read'] }] };
 
@@ -50,13 +90,13 @@ export function createServer(env) {
     'List recent SMS messages',
     'List synced SMS messages newest first with optional filters (sender, signature, direction, since, before) and cursor pagination (before_cursor).',
     {
-      sender: shortText,
-      signature: shortText,
+      sender: senderParam,
+      signature: signatureParam,
       direction: directionParam,
-      since: dateParam,
-      before: dateParam,
-      limit: z.number().int().min(1).max(50).default(20),
-      max_chars: z.number().int().min(100).max(4000).default(600),
+      since: dateSinceParam,
+      before: dateBeforeParam,
+      limit: z.number().int().min(1).max(50).default(20).describe('Maximum number of messages to return (1-50, default 20).'),
+      max_chars: z.number().int().min(100).max(4000).default(600).describe('Maximum characters per message body before safe truncation (100-4000, default 600).'),
       before_cursor: cursorParam,
     },
     listRecentMessages
@@ -65,16 +105,16 @@ export function createServer(env) {
   register(
     'search_messages',
     'Search SMS messages',
-    'Full-text case-insensitive search across SMS body, sender, sender_name and extracted 【signature】 (supports short Chinese keywords like 国航, 账单, 快递; space-separated words are AND-matched). Returns newest matches first with next_cursor for pagination.',
+    'Full-text case-insensitive search across SMS body, sender, sender_name and extracted 【signature】 (supports short Chinese keywords like 国航, 账单, 快递; space-separated words are AND-matched, up to 5 terms). Returns newest matches first with next_cursor for pagination.',
     {
-      query: z.string().trim().min(1).max(200).optional(),
-      sender: shortText,
-      signature: shortText,
+      query: z.string().trim().min(1).max(200).optional().describe('Space-separated search keywords (AND-matched, up to 5 terms) across body, sender, sender_name, and signature.'),
+      sender: senderParam,
+      signature: signatureParam,
       direction: directionParam,
-      since: dateParam,
-      before: dateParam,
-      limit: z.number().int().min(1).max(50).default(20),
-      max_chars: z.number().int().min(100).max(4000).default(600),
+      since: dateSinceParam,
+      before: dateBeforeParam,
+      limit: z.number().int().min(1).max(50).default(20).describe('Maximum number of matching messages to return (1-50, default 20).'),
+      max_chars: z.number().int().min(100).max(4000).default(600).describe('Maximum characters per message body before safe truncation (100-4000, default 600).'),
       before_cursor: cursorParam,
     },
     searchMessages
@@ -85,9 +125,9 @@ export function createServer(env) {
     'List SMS senders and brand signatures',
     'List distinct SMS brand signatures (extracted from 【...】) or raw senders with message counts and latest timestamps. Optionally filter by query.',
     {
-      query: shortText,
-      group_by: z.enum(['signature_or_sender', 'sender']).default('signature_or_sender'),
-      limit: z.number().int().min(1).max(100).default(30),
+      query: z.string().trim().min(1).max(120).optional().describe('Optional case-insensitive substring filter for brand signature or raw sender.'),
+      group_by: z.enum(['signature_or_sender', 'sender']).default('signature_or_sender').describe('Grouping mode: signature_or_sender (brand label when available) or raw sender.'),
+      limit: z.number().int().min(1).max(100).default(30).describe('Maximum number of distinct senders/brands to return (1-100, default 30).'),
     },
     listSenders
   );
@@ -95,11 +135,12 @@ export function createServer(env) {
   register(
     'get_message_context',
     'Read full SMS message and thread context',
-    'Read the full text (up to 4000 chars) of a specific message_id along with surrounding messages from the same brand signature or sender.',
+    'Read the full text (up to 4000 chars) of a specific message_id along with surrounding messages from the same conversation thread or sender.',
     {
-      message_id: z.number().int().positive(),
-      before_count: z.number().int().min(0).max(10).default(3),
-      after_count: z.number().int().min(0).max(10).default(3),
+      message_id: z.number().int().positive().describe('Numeric message ID returned by list_recent_messages or search_messages.'),
+      before_count: z.number().int().min(0).max(10).default(3).describe('Number of earlier messages in the same thread to include (0-10, default 3).'),
+      after_count: z.number().int().min(0).max(10).default(3).describe('Number of later messages in the same thread to include (0-10, default 3).'),
+      match_by_signature: z.boolean().optional().describe('Set true to explicitly match across different sender numbers sharing the same extracted brand signature (default false to prevent signature spoofing).'),
     },
     getMessageContext
   );
@@ -108,11 +149,17 @@ export function createServer(env) {
 }
 
 export async function handleMcp(request, env) {
-  if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+  if (request.method !== 'POST') {
+    return new Response(null, { status: 405, headers: { ...NO_STORE, Allow: 'POST' } });
+  }
   const length = Number(request.headers.get('content-length') || '0');
-  if (length > 65536) return new Response('Request too large', { status: 413 });
+  if (length > 65536) {
+    return new Response('Request too large', { status: 413, headers: NO_STORE });
+  }
   const reader = request.body?.getReader();
-  if (!reader) return new Response('Request body required', { status: 400 });
+  if (!reader) {
+    return new Response('Request body required', { status: 400, headers: NO_STORE });
+  }
   let total = 0;
   const chunks = [];
   try {
@@ -122,12 +169,12 @@ export async function handleMcp(request, env) {
       total += value.byteLength;
       if (total > 65536) {
         await reader.cancel();
-        return new Response('Request too large', { status: 413 });
+        return new Response('Request too large', { status: 413, headers: NO_STORE });
       }
       chunks.push(value);
     }
   } catch {
-    return new Response('Bad request body', { status: 400 });
+    return new Response('Bad request body', { status: 400, headers: NO_STORE });
   }
   const body = new Uint8Array(total);
   let offset = 0;
@@ -135,17 +182,32 @@ export async function handleMcp(request, env) {
     body.set(chunk, offset);
     offset += chunk.byteLength;
   }
+
+  let parsedBody;
+  try {
+    parsedBody = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return new Response('Invalid JSON', { status: 400, headers: NO_STORE });
+  }
+  if (Array.isArray(parsedBody)) {
+    return new Response('JSON-RPC batching is not supported', { status: 400, headers: NO_STORE });
+  }
+  if (!parsedBody || typeof parsedBody !== 'object') {
+    return new Response('Invalid JSON-RPC payload', { status: 400, headers: NO_STORE });
+  }
+
   const bounded = new Request(request.url, { method: 'POST', headers: request.headers, body });
   const server = createServer(env);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  await server.connect(transport);
   try {
-    const response = await transport.handleRequest(bounded);
+    await server.connect(transport);
+    const response = await transport.handleRequest(bounded, { parsedBody });
     const headers = new Headers(response.headers);
-    headers.set('Cache-Control', 'no-store');
-    headers.set('X-Content-Type-Options', 'nosniff');
+    for (const [k, v] of Object.entries(NO_STORE)) headers.set(k, v);
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  } catch {
+    return new Response('MCP request failed safely', { status: 500, headers: NO_STORE });
   } finally {
-    await server.close();
+    try { await server.close(); } catch {}
   }
 }

@@ -3,6 +3,28 @@
   "version": "0.1.0",
   "description": "Self-hosted read-only personal SMS MCP server on Cloudflare Workers + D1 with OAuth 2.1 + PKCE and iPhone/Mac sync",
   "license": "LicenseRef-MITNC-1.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/henrymeihao/sms-mcp.git"
+  },
+  "homepage": "https://github.com/henrymeihao/sms-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/henrymeihao/sms-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "sms",
+    "imessage",
+    "cloudflare-workers",
+    "d1",
+    "oauth",
+    "chatgpt",
+    "claude"
+  ],
   "cloudflare": {
     "bindings": {
       "PUBLIC_ORIGIN": {

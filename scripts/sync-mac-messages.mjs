@@ -10,7 +10,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { readAppleMessages, summarizeTopSignatures, uploadBatches } from './lib/apple-sms.mjs';
+import { parseSinceArg, readAppleMessages, summarizeTopSignatures, uploadBatches } from './lib/apple-sms.mjs';
 
 function parseArgs(argv) {
   const args = {
@@ -43,7 +43,7 @@ function parseArgs(argv) {
 
 Options:
   --dry-run             Parse locally and print stats without uploading
-  --since YYYY-MM-DD    Only include messages on/after this date (UTC)
+  --since YYYY-MM-DD    Only include messages on/after this date (UTC or ISO-8601 with TZ)
   --service-only        Only include commercial/service SMS (【signature】 or 95xxx/106xxx/100xx/123xx)
   --include-outbound    Also include messages sent by you (default: inbound only)
   --include-otp         Disable local OTP filtering (default: OTP messages skipped locally)
@@ -82,6 +82,7 @@ function saveCursor(stateFile, lastRowId) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const sinceIso = parseSinceArg(args.since);
   const sinceRowId = args.resetCursor ? 0 : loadCursor(args.stateFile);
 
   let result;
@@ -89,7 +90,7 @@ async function main() {
     result = readAppleMessages(args.db, {
       source: 'mac_chat_db',
       sinceRowId,
-      sinceIso: args.since ? `${args.since}T00:00:00Z` : null,
+      sinceIso,
       includeOutbound: args.includeOutbound,
       includeOtp: args.includeOtp,
       serviceOnly: args.serviceOnly,

@@ -3,7 +3,7 @@
   "name": "sms-mcp",
   "main": "src/index.js",
   "compatibility_date": "2026-12-20",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
@@ -30,6 +30,8 @@
   "ratelimits": [
     { "name": "OAUTH_REGISTER_LIMITER", "namespace_id": "1005", "simple": { "limit": 10, "period": 60 } },
     { "name": "OAUTH_AUTHORIZE_LIMITER", "namespace_id": "1006", "simple": { "limit": 20, "period": 60 } },
-    { "name": "INGEST_LIMITER", "namespace_id": "1007", "simple": { "limit": 120, "period": 60 } }
+    { "name": "INGEST_LIMITER", "namespace_id": "1007", "simple": { "limit": 120, "period": 60 } },
+    { "name": "OAUTH_TOKEN_LIMITER", "namespace_id": "1015", "simple": { "limit": 60, "period": 60 } },
+    { "name": "MCP_LIMITER", "namespace_id": "1016", "simple": { "limit": 120, "period": 60 } }
   ]
 }

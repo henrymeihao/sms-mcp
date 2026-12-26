@@ -7,13 +7,21 @@
 //   SMS_MCP_INGEST_SECRET=<secret> \
 //   node scripts/import-iphone-backup.mjs [--dry-run] [--backup <dir>] [--db <path-to-sms.db>] [--since 2025-01-01] [--service-only] [--include-outbound] [--include-otp]
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { readAppleMessages, summarizeTopSignatures, uploadBatches } from './lib/apple-sms.mjs';
+import {
+  assertSqliteHeader,
+  parseSinceArg,
+  readAppleMessages,
+  summarizeTopSignatures,
+  uploadBatches,
+} from './lib/apple-sms.mjs';
 
 const IOS_SMS_DB_HASH = '3d0d7e5fb2ce288813306e4d4636395e047a3d28';
-const SQLITE_HEADER = Buffer.from('SQLite format 3\0', 'ascii');
+const ENCRYPTED_MSG =
+  'This iPhone SMS database appears to be ENCRYPTED (file does not start with SQLite header). ' +
+  'Make a temporary unencrypted local backup in Finder, or export an unencrypted sms.db and pass --db <path>.';
 
 function parseArgs(argv) {
   const args = {
@@ -46,7 +54,7 @@ Options:
   --dry-run             Parse locally and print stats without uploading
   --backup <dir>        Specific iPhone backup directory (default: newest under ~/Library/Application Support/MobileSync/Backup)
   --db <path>           Direct path to an exported iPhone sms.db SQLite file
-  --since YYYY-MM-DD    Only include messages on/after this date (UTC)
+  --since YYYY-MM-DD    Only include messages on/after this date (UTC or ISO-8601 with TZ)
   --service-only        Only include commercial/service SMS (【signature】 or 95xxx/106xxx/100xx/123xx)
   --include-outbound    Also include messages sent by you (default: inbound only)
   --include-otp         Disable local OTP filtering (default: OTP messages skipped locally)
@@ -64,7 +72,10 @@ Environment:
 }
 
 function locateSmsDb(args) {
-  if (args.db) return args.db;
+  if (args.db) {
+    assertSqliteHeader(args.db, ENCRYPTED_MSG);
+    return args.db;
+  }
 
   let backupDir = args.backupDir;
   if (!backupDir) {
@@ -94,25 +105,20 @@ function locateSmsDb(args) {
     throw new Error(`SMS database (${IOS_SMS_DB_HASH}) not found inside backup directory: ${backupDir}`);
   }
 
-  // Detect encrypted iPhone backup cleanly before SQLite throws a cryptic error.
-  const head = readFileSync(dbPath).subarray(0, 16);
-  if (!head.equals(SQLITE_HEADER)) {
-    throw new Error(
-      'This iPhone backup appears to be ENCRYPTED (file does not start with SQLite header). ' +
-      'Make a temporary unencrypted local backup in Finder, or export sms.db with a local tool and pass --db <path>.'
-    );
-  }
+  // Detect encrypted iPhone backup cleanly by reading only the first 16 bytes.
+  assertSqliteHeader(dbPath, ENCRYPTED_MSG);
   return dbPath;
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const sinceIso = parseSinceArg(args.since);
   const dbPath = locateSmsDb(args);
 
   const result = readAppleMessages(dbPath, {
     source: 'iphone_backup',
     sinceRowId: 0,
-    sinceIso: args.since ? `${args.since}T00:00:00Z` : null,
+    sinceIso,
     includeOutbound: args.includeOutbound,
     includeOtp: args.includeOtp,
     serviceOnly: args.serviceOnly,
