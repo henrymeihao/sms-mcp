@@ -142,6 +142,15 @@ To avoid duplicating URL/header config across triggers, create **1 reusable Shor
    - **Message Contains `【`** — covers Mainland Chinese service SMS
    - *(Optional)* **Message Contains `。`** or **`：`** — catches zero-space Traditional Chinese notices
 
+#### Optional: VPN-Free Relay via WebDAV Inbox (e.g. Jianguoyun / Nutstore)
+
+If your phone cannot reach `*.workers.dev` directly without a VPN, iPhone Shortcuts can `PUT` one `.json` file per SMS into a dedicated WebDAV inbox folder, and the Worker's Cron trigger (every 5 minutes) will pull, deduplicate, filter OTPs, ingest into D1, and delete processed files automatically:
+
+1. Create a dedicated folder on your WebDAV server (e.g. `sms-mcp-inbox`) and a dedicated app password.
+2. Set `WEBDAV_INBOX_DIR` (and optionally `WEBDAV_BASE_URL`, defaults to `https://dav.jianguoyun.com/dav`), configure `WEBDAV_USERNAME` and `WEBDAV_PASSWORD` via `wrangler secret put`, and redeploy.
+3. In iPhone Shortcuts, `PUT` JSON (`sender`, `body`, `source`) to `https://dav.jianguoyun.com/dav/sms-mcp-inbox/<Current Date formatted as yyyyMMddHHmmss>.json` with `Authorization: Basic <base64(email:app_password)>` (generate via `echo "Basic $(printf '%s' 'email:app_password' | base64)"`). Missing `sent_at` falls back to the file's `Last-Modified` header.
+4. You can also trigger an immediate drain via `POST /ingest/sync-webdav` with `Authorization: Bearer <INGEST_SECRET>`.
+
 ### 5. Connect to ChatGPT
 
 1. In ChatGPT: **Plugins → Add → Add custom MCP server**

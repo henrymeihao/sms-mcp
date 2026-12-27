@@ -140,6 +140,28 @@ npm run sync:iphone
    - 触发器 2：**信息包含 `【`** — 覆盖内地商业/银行/快递短信
    - *(可选)* 触发器 3：**信息包含 `。`** 或 **`：`** — 兜底无空格的纯繁体中文通知短信
 
+#### 可选：国内无 VPN 直连方案（坚果云 WebDAV 中转队列）
+
+由于国内网络无法直连 `*.workers.dev`，若手机不想常开代理，可将快捷指令改为 `PUT` 写入坚果云专用收件箱目录，由 Worker 的 Cloudflare Cron（默认每 5 分钟）自动拉取入库并删除暂存文件：
+
+1. 在坚果云新建独立的顶层目录（例如 `sms-mcp-inbox`，不要放进 Obsidian 目录），并单独生成一个 WebDAV 应用密码。
+2. 在 `wrangler.local.jsonc` 中设置 `"WEBDAV_INBOX_DIR": "sms-mcp-inbox"`，写入两个 Worker Secrets 并重新部署：
+   ```bash
+   npx wrangler secret put WEBDAV_USERNAME -c wrangler.local.jsonc   # 坚果云邮箱
+   npx wrangler secret put WEBDAV_PASSWORD -c wrangler.local.jsonc   # 专用 WebDAV 应用密码
+   npm run deploy:local
+   ```
+3. 在终端生成 `Authorization` 请求头值：
+   ```bash
+   echo "Basic $(printf '%s' '你的坚果云邮箱:你的专属应用密码' | base64)"
+   ```
+4. 在 iPhone 快捷指令中只需修改 **获取 URL 内容**（极简 1 张卡片即可，也可在前面加 `如果 内容 包含 验证码 → 停止此快捷指令`）：
+   - **URL**：`https://dav.jianguoyun.com/dav/sms-mcp-inbox/` + 变量 `当前日期`（点蓝字将日期格式改为自定义 `yyyyMMddHHmmss`，避免冒号）+ `.json`
+   - **方法**：`PUT`
+   - **头部**：`Authorization` 粘贴第 3 步输出的整行 `Basic ...`，`Content-Type` 填 `application/json`
+   - **请求体（JSON）**：`sender`、`body`、`source`（`ios_shortcut`），若未传 `sent_at` 会自动使用文件的 `Last-Modified` 时间。
+5. 如需手动立即触发一次拉取验收，可调用 `POST /ingest/sync-webdav`（携带 `Authorization: Bearer <INGEST_SECRET>`）。
+
 ### 5. 接入 ChatGPT
 
 1. ChatGPT → **Plugins → Add → Add custom MCP server**

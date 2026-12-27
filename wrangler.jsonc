@@ -14,7 +14,11 @@
     "ALLOW_LOOPBACK_REDIRECTS": "false",
     "AUTH_EPOCH": "1",
     "FILTER_OTP": "true",
-    "DEFAULT_TZ_OFFSET_MINUTES": "0"
+    "DEFAULT_TZ_OFFSET_MINUTES": "0",
+    "WEBDAV_INBOX_DIR": ""
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
   },
   "kv_namespaces": [
     { "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }

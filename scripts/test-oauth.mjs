@@ -86,7 +86,10 @@ const makeBaseOptions = (extraBindings = {}, extraOpts = {}) => convertV4Minifla
 
     assert.equal((await postJSON('/ingest', { sender: '95583', body: 'test' })).status, 401);
     assert.equal((await postJSON('/ingest', { sender: '95583', body: 'test' }, { Authorization: 'Bearer wrong-secret' })).status, 401);
-    ok('unauthenticated and wrong-secret /ingest blocked');
+    assert.equal((await doFetch('/ingest/sync-webdav', { method: 'GET' })).status, 405);
+    assert.equal((await doFetch('/ingest/sync-webdav', { method: 'POST' })).status, 401);
+    assert.equal((await doFetch('/ingest/sync-webdav', { method: 'POST', headers: { Authorization: 'Bearer ' + ingestSecret } })).status, 503);
+    ok('unauthenticated /ingest and /ingest/sync-webdav blocked, unconfigured WebDAV returns 503');
 
     // 2. Single ingest + OTP filtering + cross-source dedupe + cross-sender dedupe
     const ingestAuth = { Authorization: 'Bearer ' + ingestSecret };

@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { handleMcp } from './mcp.js';
 import { sanitizeUntrustedText, getTzOffsetMinutes, normalizeRateLimitIp } from './normalize.js';
 import { ingestMessages, SmsError } from './store.js';
+import { drainWebdavInbox, isWebdavConfigured } from './webdav.js';
 
 const SCOPE = 'sms:read';
 const OWNER = 'sms-owner';
@@ -309,6 +310,28 @@ async function handleIngest(request, env, isBatch) {
   }
 }
 
+async function handleWebdavSync(request, env) {
+  if (request.method !== 'POST') {
+    return new Response(null, { status: 405, headers: { ...NO_STORE, Allow: 'POST' } });
+  }
+  if (!isValidSecret(env.INGEST_SECRET)) {
+    return Response.json({ error: 'ingest_not_configured' }, { status: 503, headers: NO_STORE });
+  }
+  if (secretsAreIdentical(env)) {
+    return Response.json({ error: 'secrets_must_be_distinct' }, { status: 503, headers: NO_STORE });
+  }
+  const token = extractIngestToken(request);
+  if (!(await secretMatches(token, env.INGEST_SECRET))) {
+    return Response.json({ error: 'unauthorized' }, { status: 401, headers: NO_STORE });
+  }
+  if (!isWebdavConfigured(env)) {
+    return Response.json({ error: 'webdav_not_configured' }, { status: 503, headers: NO_STORE });
+  }
+  const result = await drainWebdavInbox(env);
+  const status = result.error ? 502 : 200;
+  return Response.json({ ok: !result.error, ...result }, { status, headers: NO_STORE });
+}
+
 const publicHandler = {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
@@ -320,6 +343,7 @@ const publicHandler = {
     }
     if (path === '/ingest') return handleIngest(request, env, false);
     if (path === '/ingest/batch') return handleIngest(request, env, true);
+    if (path === '/ingest/sync-webdav') return handleWebdavSync(request, env);
     if (path === '/authorize') {
       try {
         return await consent(request, env);
@@ -408,7 +432,7 @@ async function checkRateLimit(request, env, pathname) {
       );
     }
   }
-  if ((pathname === '/ingest' || pathname === '/ingest/batch') && env.INGEST_LIMITER) {
+  if ((pathname === '/ingest' || pathname === '/ingest/batch' || pathname === '/ingest/sync-webdav') && env.INGEST_LIMITER) {
     const { success } = await env.INGEST_LIMITER.limit({ key: 'sms:ingest:' + ip });
     if (!success) {
       return Response.json(
@@ -477,5 +501,8 @@ export default {
       },
     });
     return provider.fetch(request, env, ctx);
+  },
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(drainWebdavInbox(env));
   },
 };
