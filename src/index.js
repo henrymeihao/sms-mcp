@@ -7,7 +7,7 @@ import { drainWebdavInbox, isWebdavConfigured } from './webdav.js';
 
 const SCOPE = 'sms:read';
 const OWNER = 'sms-owner';
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const DEFAULT_ALLOWED_ORIGINS = 'https://chatgpt.com,https://chat.openai.com';
 const NO_STORE = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 

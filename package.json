@@ -1,6 +1,6 @@
 {
   "name": "sms-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Self-hosted read-only personal SMS MCP server on Cloudflare Workers + D1 with OAuth 2.1 + PKCE and iPhone/Mac sync",
   "license": "LicenseRef-MITNC-1.0",
   "engines": {
