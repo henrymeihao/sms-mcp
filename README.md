@@ -9,7 +9,7 @@ Self-hosted, strictly **read-only** personal SMS MCP server on **Cloudflare Work
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henrymeihao/sms-mcp)
 [![henrymeihao/sms-mcp MCP server](https://glama.ai/mcp/servers/henrymeihao/sms-mcp/badges/score.svg)](https://glama.ai/mcp/servers/henrymeihao/sms-mcp)
 
-> Personal open-source project ([MITNC-1.0](./LICENSE), provided as-is) for connecting your own iPhone / Mac SMS archive to ChatGPT without buying a custom domain, setting up Cloudflare Zero Trust, or keeping a Mac mini powered on 24/7.
+> Personal open-source project ([MIT](./LICENSE), provided as-is) for connecting your own iPhone / Mac SMS archive to ChatGPT without buying a custom domain, setting up Cloudflare Zero Trust, or keeping a Mac mini powered on 24/7.
 
 ---
 
@@ -175,4 +175,4 @@ Listed on [Glama MCP Servers](https://glama.ai/mcp/servers/henrymeihao/sms-mcp),
 
 ## License
 
-MIT + NO CLAUDE License ([MITNC-1.0](LICENSE)).
+[MIT License](./LICENSE).

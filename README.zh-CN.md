@@ -7,7 +7,7 @@
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henrymeihao/sms-mcp)
 [![henrymeihao/sms-mcp MCP server](https://glama.ai/mcp/servers/henrymeihao/sms-mcp/badges/score.svg)](https://glama.ai/mcp/servers/henrymeihao/sms-mcp)
 
-> 个人开源项目（[MITNC-1.0](./LICENSE)，按现状提供 / as-is），目标是让你**不买自定义域名、不开 Cloudflare Zero Trust、不维护 24 小时开机的 Mac mini**，也能把自己的历史与新增手机短信安全接给 ChatGPT 随时检索。
+> 个人开源项目（[MIT](./LICENSE)，按现状提供 / as-is），目标是让你**不买自定义域名、不开 Cloudflare Zero Trust、不维护 24 小时开机的 Mac mini**，也能把自己的历史与新增手机短信安全接给 ChatGPT 随时检索。
 
 ---
 
@@ -186,4 +186,4 @@ npm run sync:iphone
 
 ## 开源协议
 
-MIT + NO CLAUDE License ([MITNC-1.0](LICENSE)).
+[MIT License](./LICENSE)。
